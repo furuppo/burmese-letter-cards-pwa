@@ -576,6 +576,8 @@
     $("setup").hidden = true;
     $("test").hidden = false;
     document.body.classList.add("testing");
+    // One history entry per test session, so the phone's back button returns to the setup screen.
+    try { history.pushState({ screen: "test" }, ""); } catch (e) {}
     window.scrollTo(0, 0);
     pickNext();
   }
@@ -591,12 +593,25 @@
     $("next").focus({ preventScroll: true });
   });
   $("next").addEventListener("click", pickNext);
-  $("back").addEventListener("click", function () {
+  function leaveTest() {
     $("test").hidden = true;
     $("setup").hidden = false;
     document.body.classList.remove("testing");
     showTab(returnTab);
+  }
+  $("back").addEventListener("click", function () {
+    // Go through history so the entry pushed at the start is consumed; popstate then calls leaveTest().
+    if (history.state && history.state.screen === "test") history.back();
+    else leaveTest();
   });
+  // The phone's back button / back gesture.
+  window.addEventListener("popstate", function () {
+    if (!$("test").hidden) leaveTest();
+  });
+  // After a reload the test screen is gone, so drop the leftover history entry.
+  if (history.state && history.state.screen === "test") {
+    try { history.replaceState(null, ""); } catch (e) {}
+  }
 
   document.addEventListener("keydown", function (e) {
     if ($("test").hidden) return;
