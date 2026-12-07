@@ -238,7 +238,7 @@
 
     <div id="panel-favs" role="tabpanel" aria-labelledby="tab-favs" hidden>
       <ul class="favs" id="fav-list"></ul>
-      <div class="empty" id="fav-empty" hidden>No favorites yet. Pick letters, give the set a name, and press Save favorite.</div>
+      <div class="empty" id="fav-empty" hidden>You have no saved sets of your own yet. Pick letters, give the set a name, and press Save favorite.</div>
     </div>
 
     <div id="panel-nums" role="tabpanel" aria-labelledby="tab-nums" hidden>
@@ -292,6 +292,16 @@
   var NUMBERS = [
     ["၀", "0", "zero"], ["၁", "1", "one"], ["၂", "2", "two"], ["၃", "3", "three"], ["၄", "4", "four"],
     ["၅", "5", "five"], ["၆", "6", "six"], ["၇", "7", "seven"], ["၈", "8", "eight"], ["၉", "9", "nine"]
+  ];
+
+  // Built-in sets shown first in Favorites. They cannot be deleted or overwritten.
+  var PRESETS = [
+    {
+      id: "preset-recommended",
+      name: "Recommended",
+      preset: true,
+      letters: "က ခ ဂ င စ ဆ ဇ ဈ ည ဏ တ ထ ဒ ဓ န ပ ဖ ဗ ဘ မ ယ ရ လ ဝ သ ဟ အ".split(" ")
+    }
   ];
 
   var SEL_KEY = "burmese-cards-selected";
@@ -406,6 +416,10 @@
     var letters = orderedLetters(selected);
     var name = $("fav-name").value.trim();
     if (!name) name = "Set " + (favorites.length + 1);
+    if (PRESETS.some(function (p) { return p.name.toLowerCase() === name.toLowerCase(); })) {
+      $("fav-msg").textContent = "“" + name + "” is a built-in set. Please use another name.";
+      return;
+    }
     var existing = favorites.filter(function (f) { return f.name.toLowerCase() === name.toLowerCase(); })[0];
     if (existing) {
       existing.letters = letters;
@@ -419,13 +433,13 @@
     updateFavCount();
   });
 
-  function updateFavCount() { $("fav-count").textContent = String(favorites.length); }
+  function updateFavCount() { $("fav-count").textContent = String(PRESETS.length + favorites.length); }
 
   function renderFavs() {
     var list = $("fav-list");
     list.innerHTML = "";
     $("fav-empty").hidden = favorites.length > 0;
-    favorites.forEach(function (f) {
+    PRESETS.concat(favorites).forEach(function (f) {
       var li = document.createElement("li");
       li.className = "fav";
 
@@ -435,7 +449,7 @@
       strong.textContent = f.name;
       var meta = document.createElement("span");
       meta.className = "fav-meta";
-      meta.textContent = f.letters.length + (f.letters.length === 1 ? " letter" : " letters");
+      meta.textContent = f.letters.length + (f.letters.length === 1 ? " letter" : " letters") + (f.preset ? " · built in" : "");
       title.appendChild(strong);
       title.appendChild(meta);
 
@@ -460,8 +474,9 @@
       edit.addEventListener("click", function () {
         selected = new Set(f.letters);
         refresh();
-        $("fav-name").value = f.name;
-        $("fav-msg").textContent = "Loaded “" + f.name + "”. Change letters, then Save favorite to update it.";
+        $("fav-name").value = f.preset ? "" : f.name;
+        $("fav-msg").textContent = "Loaded “" + f.name + "”. " +
+          (f.preset ? "Change letters, give the set your own name, then Save favorite." : "Change letters, then Save favorite to update it.");
         showTab("pick");
         window.scrollTo(0, 0);
       });
@@ -494,7 +509,7 @@
 
       actions.appendChild(start);
       actions.appendChild(edit);
-      actions.appendChild(del);
+      if (!f.preset) actions.appendChild(del);
       li.appendChild(title);
       li.appendChild(letters);
       li.appendChild(actions);
