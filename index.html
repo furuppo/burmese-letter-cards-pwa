@@ -178,9 +178,23 @@
   .nums-box p { margin: 0 0 14px; max-width: 60ch; }
   .nums-box p:last-of-type { margin-bottom: 18px; color: var(--muted); font-size: 0.9rem; }
   .nums-box .btn { width: 100%; padding: 14px 16px; font-size: 1.05rem; }
-  .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-  .controls .btn { flex: 1 1 140px; padding: 16px; font-size: 1.1rem; min-height: 56px; }
-  .back { margin-top: 18px; }
+  /* The test screen fills the viewport and its action bar sticks to the bottom edge, within thumb reach. */
+  body.testing { padding-bottom: 0; }
+  #test {
+    display: flex; flex-direction: column;
+    min-height: calc(100vh - env(safe-area-inset-top, 0px) - 20px);
+    min-height: calc(100dvh - env(safe-area-inset-top, 0px) - 20px);
+  }
+  #test .card { flex: 1 1 auto; }
+  .bar {
+    position: sticky; bottom: 0; z-index: 5;
+    margin-top: 12px; padding-top: 10px;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+    background: var(--bg);
+  }
+  .controls { display: flex; gap: 12px; }
+  .controls .btn { flex: 1 1 0; padding: 16px; font-size: 1.15rem; min-height: 64px; }
+  .back { width: 100%; margin-top: 10px; background: transparent; color: var(--muted); }
 
   @media (max-width: 480px) {
     .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
@@ -191,8 +205,10 @@
     .card { min-height: 0; padding: 12px; flex-direction: row; gap: 28px; }
     .big { font-size: clamp(4rem, 22vh, 6rem); }
     .answer { font-size: 2rem; min-height: 0; }
-    .controls { margin-top: 10px; }
-    .controls .btn { min-height: 48px; padding: 10px 16px; }
+    .bar { display: flex; align-items: center; gap: 10px; padding-top: 8px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
+    .controls { flex: 1 1 auto; }
+    .controls .btn { min-height: 52px; padding: 10px 16px; }
+    .back { width: auto; margin: 0; flex: 0 0 auto; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .cell, .btn, .tab { transition: background-color 0.12s, border-color 0.12s; }
@@ -262,11 +278,13 @@
         <div class="answer-sub hidden" id="answer-sub"></div>
       </div>
     </div>
-    <div class="controls">
-      <button class="btn primary" id="reveal" type="button">Answer</button>
-      <button class="btn" id="next" type="button">Next</button>
+    <div class="bar">
+      <div class="controls">
+        <button class="btn primary" id="reveal" type="button">Answer</button>
+        <button class="btn" id="next" type="button">Next</button>
+      </div>
+      <button class="btn back" id="back" type="button">Change letters</button>
     </div>
-    <button class="btn back" id="back" type="button">Change letters</button>
   </section>
 </main>
 
@@ -557,6 +575,7 @@
     $("back").textContent = fromTab === "favs" ? "Back to favorites" : fromTab === "nums" ? "Back to numbers" : "Change letters";
     $("setup").hidden = true;
     $("test").hidden = false;
+    document.body.classList.add("testing");
     window.scrollTo(0, 0);
     pickNext();
   }
@@ -575,6 +594,7 @@
   $("back").addEventListener("click", function () {
     $("test").hidden = true;
     $("setup").hidden = false;
+    document.body.classList.remove("testing");
     showTab(returnTab);
   });
 

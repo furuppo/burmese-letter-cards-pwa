@@ -1,6 +1,6 @@
 // Service worker for Burmese Letter Cards.
 // Bump CACHE_VERSION whenever you publish a new version of the app files.
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v5";
 const CACHE = "burmese-cards-" + CACHE_VERSION;
 const SHELL = [
   "./",
