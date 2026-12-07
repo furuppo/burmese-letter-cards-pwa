@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Burmese Letter Cards</title>
+<meta name="description" content="Burmese consonant flashcards. Pick letters, save favorite sets, and quiz yourself.">
+
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f3f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Burmese">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600&family=Inter:wght@400;500;600&display=swap">
+
+<style>
+  /* Layout: one centered column. Setup screen has two tabs (Pick letters / Favorites); test screen is one large letter card. */
+  :root {
+    --bg: #f3f5f2;
+    --surface: #ffffff;
+    --fg: #1c2420;
+    --muted: #5d6a63;
+    --line: #d5dcd7;
+    --accent: #0f6b57;
+    --accent-fg: #ffffff;
+    --on-bg: #dcefe8;
+    --danger: #a3261f;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-burmese: "Noto Sans Myanmar", "Myanmar Text", "Myanmar Sangam MN", "Padauk", "Noto Sans", sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121815;
+      --surface: #1a221e;
+      --fg: #e6ece8;
+      --muted: #98a69e;
+      --line: #2e3a34;
+      --accent: #5cc9a9;
+      --accent-fg: #0b1a14;
+      --on-bg: #1d3a30;
+      --danger: #f08a82;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121815;
+    --surface: #1a221e;
+    --fg: #e6ece8;
+    --muted: #98a69e;
+    --line: #2e3a34;
+    --accent: #5cc9a9;
+    --accent-fg: #0b1a14;
+    --on-bg: #1d3a30;
+    --danger: #f08a82;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 20px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  main { max-width: 640px; margin: 0 auto; min-width: 0; }
+  h1 { font-size: 1.5rem; line-height: 1.2; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+  .lead { color: var(--muted); margin: 6px 0 18px; max-width: 60ch; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 10px 16px;
+    min-height: 44px;
+    border-radius: 8px;
+    font-weight: 500;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.primary:disabled, .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.small { min-height: 40px; padding: 6px 12px; font-size: 0.9rem; }
+  .btn.danger-armed { border-color: var(--danger); color: var(--danger); }
+
+  /* Tabs */
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--line); border-radius: 10px; margin-bottom: 20px; }
+  .tab { border: 0; background: transparent; padding: 10px 4px; min-width: 0; min-height: 44px; border-radius: 7px; font-size: 0.92rem; font-weight: 500; color: var(--muted); }
+  .tab[aria-selected="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 18px; }
+  .count { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .group { margin-bottom: 18px; }
+  .group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .group-name { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+  .group-toggle { background: none; border: 0; padding: 8px 4px; min-height: 40px; color: var(--accent); font-size: 0.9rem; font-weight: 500; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+  .cell {
+    background: var(--surface);
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    padding: 6px 2px 5px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 76px;
+    min-width: 0;
+    user-select: none; -webkit-user-select: none;
+  }
+  .cell .ch { font-family: var(--font-burmese); font-size: 2rem; line-height: 1.5; }
+  .cell .rm { font-size: 0.72rem; color: var(--muted); }
+  .cell[aria-pressed="true"] { border-color: var(--accent); background: var(--on-bg); }
+  .cell[aria-pressed="true"] .rm { color: var(--fg); }
+  .cell[aria-pressed="false"] .ch { opacity: 0.45; }
+
+  .save-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .save-row input {
+    flex: 1 1 200px; min-width: 0; min-height: 44px;
+    padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--surface); font-size: 16px; /* 16px keeps iOS from zooming on focus */
+  }
+  .msg { min-height: 1.5em; margin: 8px 0 0; color: var(--accent); font-size: 0.9rem; }
+  .start-row { margin-top: 10px; }
+  .start-row .btn { width: 100%; padding: 14px 16px; font-size: 1.05rem; }
+  .note { color: var(--muted); font-size: 0.85rem; margin-top: 22px; max-width: 62ch; }
+
+  /* Favorites */
+  .favs { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .fav { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+  .fav-title { font-weight: 600; overflow-wrap: anywhere; }
+  .fav-meta { color: var(--muted); font-size: 0.85rem; margin-left: 8px; white-space: nowrap; }
+  .fav-letters { font-family: var(--font-burmese); font-size: 1.4rem; line-height: 1.7; margin: 6px 0 10px; overflow-wrap: anywhere; letter-spacing: 0.1em; }
+  .fav-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fav-actions .primary { flex: 1 1 100px; }
+  .empty { color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; padding: 22px 16px; text-align: center; }
+
+  /* Test screen */
+  .progress { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 14px; }
+  .progress span { min-width: 0; overflow-wrap: anywhere; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px 16px;
+    text-align: center;
+    min-height: min(330px, 46dvh);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  }
+  .big { font-family: var(--font-burmese); font-size: clamp(5.5rem, 30vw, 9.5rem); line-height: 1.4; }
+  .answer { font-size: 2.6rem; font-weight: 600; color: var(--accent); min-height: 3.4rem; line-height: 1.3; }
+  .answer.hidden { visibility: hidden; }
+  .answer-wrap { display: flex; flex-direction: column; align-items: center; }
+  .answer-sub { color: var(--muted); font-size: 1.15rem; min-height: 1.7rem; margin-top: -4px; }
+  .answer-sub.hidden { visibility: hidden; }
+  .nums-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 16px; }
+  .nums-box p { margin: 0 0 14px; max-width: 60ch; }
+  .nums-box p:last-of-type { margin-bottom: 18px; color: var(--muted); font-size: 0.9rem; }
+  .nums-box .btn { width: 100%; padding: 14px 16px; font-size: 1.05rem; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+  .controls .btn { flex: 1 1 140px; padding: 16px; font-size: 1.1rem; min-height: 56px; }
+  .back { margin-top: 18px; }
+
+  @media (max-width: 480px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
+    .cell { min-height: 70px; }
+    .cell .ch { font-size: 1.75rem; }
+  }
+  @media (max-height: 480px) and (orientation: landscape) {
+    .card { min-height: 0; padding: 12px; flex-direction: row; gap: 28px; }
+    .big { font-size: clamp(4rem, 22vh, 6rem); }
+    .answer { font-size: 2rem; min-height: 0; }
+    .controls { margin-top: 10px; }
+    .controls .btn { min-height: 48px; padding: 10px 16px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cell, .btn, .tab { transition: background-color 0.12s, border-color 0.12s; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section id="setup">
+    <div class="top">
+      <h1>Burmese Letter Cards</h1>
+      <button class="btn small" id="install" type="button" hidden>Install app</button>
+    </div>
+    <p class="lead">Pick consonants to practice, reuse a favorite set, or test the numerals.</p>
+
+    <div class="tabs" role="tablist" aria-label="Setup mode">
+      <button class="tab" id="tab-pick" role="tab" type="button" aria-selected="true" aria-controls="panel-pick">Pick letters</button>
+      <button class="tab" id="tab-favs" role="tab" type="button" aria-selected="false" aria-controls="panel-favs">Favorites (<span id="fav-count">0</span>)</button>
+      <button class="tab" id="tab-nums" role="tab" type="button" aria-selected="false" aria-controls="panel-nums">Numbers</button>
+    </div>
+
+    <div id="panel-pick" role="tabpanel" aria-labelledby="tab-pick">
+      <div class="toolbar">
+        <button class="btn" id="all" type="button">Select all</button>
+        <button class="btn" id="none" type="button">Clear</button>
+        <span class="count" id="count" aria-live="polite"></span>
+      </div>
+
+      <div id="groups"></div>
+
+      <div class="save-row">
+        <label class="sr" for="fav-name">Favorite name</label>
+        <input id="fav-name" type="text" maxlength="30" placeholder="Name this set (optional)" autocomplete="off">
+        <button class="btn" id="fav-save" type="button">Save favorite</button>
+      </div>
+      <p class="msg" id="fav-msg" aria-live="polite"></p>
+
+      <div class="start-row">
+        <button class="btn primary" id="start" type="button">Start test</button>
+      </div>
+      <p class="note">The 33 consonants are listed by where they are pronounced. Some letters share the same romanization (ta, da, na and la each appear twice), so the answer shows the common romanization used in English.</p>
+    </div>
+
+    <div id="panel-favs" role="tabpanel" aria-labelledby="tab-favs" hidden>
+      <ul class="favs" id="fav-list"></ul>
+      <div class="empty" id="fav-empty" hidden>No favorites yet. Pick letters, give the set a name, and press Save favorite.</div>
+    </div>
+
+    <div id="panel-nums" role="tabpanel" aria-labelledby="tab-nums" hidden>
+      <div class="nums-box">
+        <p>Burmese numerals 0 to 9. You see one numeral at random, then the answer shows the number and its English word.</p>
+        <p>The zero numeral (&#x1040;) looks almost the same as the letter wa (&#x101D;), so it is worth practicing on its own.</p>
+        <button class="btn primary" id="start-nums" type="button">Start numbers test</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="test" hidden>
+    <div class="progress">
+      <span id="pool"></span>
+      <span id="seen"></span>
+    </div>
+    <div class="card">
+      <div class="big" id="letter" lang="my"></div>
+      <div class="answer-wrap" aria-live="polite">
+        <div class="answer hidden" id="answer"></div>
+        <div class="answer-sub hidden" id="answer-sub"></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="reveal" type="button">Answer</button>
+      <button class="btn" id="next" type="button">Next</button>
+    </div>
+    <button class="btn back" id="back" type="button">Change letters</button>
+  </section>
+</main>
+
+<script>
+  var GROUPS = [
+    { name: "Velar", letters: [["က","ka"],["ခ","kha"],["ဂ","ga"],["ဃ","gha"],["င","nga"]] },
+    { name: "Palatal", letters: [["စ","sa"],["ဆ","hsa"],["ဇ","za"],["ဈ","zha"],["ည","nya"]] },
+    { name: "Retroflex", letters: [["ဋ","ta"],["ဌ","hta"],["ဍ","da"],["ဎ","dha"],["ဏ","na"]] },
+    { name: "Dental", letters: [["တ","ta"],["ထ","hta"],["ဒ","da"],["ဓ","dha"],["န","na"]] },
+    { name: "Labial", letters: [["ပ","pa"],["ဖ","hpa"],["ဗ","ba"],["ဘ","bha"],["မ","ma"]] },
+    { name: "Other", letters: [["ယ","ya"],["ရ","ra"],["လ","la"],["ဝ","wa"],["သ","tha"],["ဟ","ha"],["ဠ","la"],["အ","a"]] }
+  ];
+
+  var ALL = [];
+  GROUPS.forEach(function (g) { g.letters.forEach(function (l) { ALL.push(l); }); });
+  function known(c) { return ALL.some(function (l) { return l[0] === c; }); }
+  function itemsFor(letters) {
+    var set = new Set(letters);
+    return ALL.filter(function (l) { return set.has(l[0]); });
+  }
+
+  // Numerals for the separate numbers test: [Burmese numeral, number, English word]
+  var NUMBERS = [
+    ["၀", "0", "zero"], ["၁", "1", "one"], ["၂", "2", "two"], ["၃", "3", "three"], ["၄", "4", "four"],
+    ["၅", "5", "five"], ["၆", "6", "six"], ["၇", "7", "seven"], ["၈", "8", "eight"], ["၉", "9", "nine"]
+  ];
+
+  var SEL_KEY = "burmese-cards-selected";
+  var FAV_KEY = "burmese-cards-favorites";
+  var $ = function (id) { return document.getElementById(id); };
+
+  function readJSON(key) {
+    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; }
+  }
+  function writeJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+
+  /* ---------- State ---------- */
+  var selected = new Set(ALL.map(function (l) { return l[0]; }));
+  var savedSel = readJSON(SEL_KEY);
+  if (Array.isArray(savedSel)) selected = new Set(savedSel.filter(known));
+
+  var favorites = [];
+  var savedFavs = readJSON(FAV_KEY);
+  if (Array.isArray(savedFavs)) {
+    favorites = savedFavs
+      .filter(function (f) { return f && typeof f.name === "string" && Array.isArray(f.letters); })
+      .map(function (f) { return { id: String(f.id || Date.now()), name: f.name, letters: f.letters.filter(known) }; })
+      .filter(function (f) { return f.letters.length > 0; });
+  }
+
+  /* ---------- Pick screen ---------- */
+  var groupsEl = $("groups");
+  var cells = {};
+
+  function renderGrid() {
+    GROUPS.forEach(function (g) {
+      var wrap = document.createElement("div");
+      wrap.className = "group";
+      var head = document.createElement("div");
+      head.className = "group-head";
+      var name = document.createElement("span");
+      name.className = "group-name";
+      name.textContent = g.name;
+      var tog = document.createElement("button");
+      tog.type = "button";
+      tog.className = "group-toggle";
+      tog.textContent = "Toggle row";
+      tog.addEventListener("click", function () {
+        var allOn = g.letters.every(function (l) { return selected.has(l[0]); });
+        g.letters.forEach(function (l) { allOn ? selected.delete(l[0]) : selected.add(l[0]); });
+        refresh();
+      });
+      head.appendChild(name);
+      head.appendChild(tog);
+      var grid = document.createElement("div");
+      grid.className = "grid";
+      g.letters.forEach(function (l) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "cell";
+        b.innerHTML = '<span class="ch" lang="my"></span><span class="rm"></span>';
+        b.querySelector(".ch").textContent = l[0];
+        b.querySelector(".rm").textContent = l[1];
+        b.addEventListener("click", function () {
+          selected.has(l[0]) ? selected.delete(l[0]) : selected.add(l[0]);
+          refresh();
+        });
+        cells[l[0]] = b;
+        grid.appendChild(b);
+      });
+      wrap.appendChild(head);
+      wrap.appendChild(grid);
+      groupsEl.appendChild(wrap);
+    });
+  }
+
+  function refresh() {
+    ALL.forEach(function (l) {
+      cells[l[0]].setAttribute("aria-pressed", selected.has(l[0]) ? "true" : "false");
+    });
+    $("count").textContent = selected.size + " of " + ALL.length + " selected";
+    $("start").disabled = selected.size === 0;
+    $("fav-save").disabled = selected.size === 0;
+    writeJSON(SEL_KEY, Array.from(selected));
+  }
+
+  $("all").addEventListener("click", function () {
+    ALL.forEach(function (l) { selected.add(l[0]); });
+    refresh();
+  });
+  $("none").addEventListener("click", function () {
+    selected.clear();
+    refresh();
+  });
+
+  /* ---------- Tabs ---------- */
+  function showTab(name) {
+    ["pick", "favs", "nums"].forEach(function (t) {
+      $("tab-" + t).setAttribute("aria-selected", t === name ? "true" : "false");
+      $("panel-" + t).hidden = t !== name;
+    });
+    if (name === "favs") renderFavs();
+  }
+  $("tab-pick").addEventListener("click", function () { showTab("pick"); });
+  $("tab-favs").addEventListener("click", function () { showTab("favs"); });
+  $("tab-nums").addEventListener("click", function () { showTab("nums"); });
+
+  /* ---------- Favorites ---------- */
+  function orderedLetters(set) {
+    return ALL.map(function (l) { return l[0]; }).filter(function (c) { return set.has(c); });
+  }
+
+  $("fav-save").addEventListener("click", function () {
+    if (selected.size === 0) return;
+    var letters = orderedLetters(selected);
+    var name = $("fav-name").value.trim();
+    if (!name) name = "Set " + (favorites.length + 1);
+    var existing = favorites.filter(function (f) { return f.name.toLowerCase() === name.toLowerCase(); })[0];
+    if (existing) {
+      existing.letters = letters;
+      $("fav-msg").textContent = "Updated “" + existing.name + "” (" + letters.length + " letters).";
+    } else {
+      favorites.push({ id: String(Date.now()), name: name, letters: letters });
+      $("fav-msg").textContent = "Saved “" + name + "” (" + letters.length + " letters).";
+    }
+    writeJSON(FAV_KEY, favorites);
+    $("fav-name").value = "";
+    updateFavCount();
+  });
+
+  function updateFavCount() { $("fav-count").textContent = String(favorites.length); }
+
+  function renderFavs() {
+    var list = $("fav-list");
+    list.innerHTML = "";
+    $("fav-empty").hidden = favorites.length > 0;
+    favorites.forEach(function (f) {
+      var li = document.createElement("li");
+      li.className = "fav";
+
+      var title = document.createElement("div");
+      var strong = document.createElement("span");
+      strong.className = "fav-title";
+      strong.textContent = f.name;
+      var meta = document.createElement("span");
+      meta.className = "fav-meta";
+      meta.textContent = f.letters.length + (f.letters.length === 1 ? " letter" : " letters");
+      title.appendChild(strong);
+      title.appendChild(meta);
+
+      var letters = document.createElement("div");
+      letters.className = "fav-letters";
+      letters.lang = "my";
+      letters.textContent = f.letters.join(" ");
+
+      var actions = document.createElement("div");
+      actions.className = "fav-actions";
+
+      var start = document.createElement("button");
+      start.type = "button";
+      start.className = "btn primary small";
+      start.textContent = "Start";
+      start.addEventListener("click", function () { startTest(itemsFor(f.letters), f.name, "favs"); });
+
+      var edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "btn small";
+      edit.textContent = "Edit in grid";
+      edit.addEventListener("click", function () {
+        selected = new Set(f.letters);
+        refresh();
+        $("fav-name").value = f.name;
+        $("fav-msg").textContent = "Loaded “" + f.name + "”. Change letters, then Save favorite to update it.";
+        showTab("pick");
+        window.scrollTo(0, 0);
+      });
+
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn small";
+      del.textContent = "Delete";
+      var timer = null;
+      function disarm() {
+        clearTimeout(timer);
+        del.classList.remove("danger-armed");
+        del.textContent = "Delete";
+        del.dataset.armed = "";
+      }
+      del.addEventListener("click", function () {
+        if (del.dataset.armed === "1") {
+          favorites = favorites.filter(function (x) { return x.id !== f.id; });
+          writeJSON(FAV_KEY, favorites);
+          updateFavCount();
+          renderFavs();
+          return;
+        }
+        del.dataset.armed = "1";
+        del.classList.add("danger-armed");
+        del.textContent = "Tap again to delete";
+        timer = setTimeout(disarm, 3000);
+      });
+      del.addEventListener("blur", disarm);
+
+      actions.appendChild(start);
+      actions.appendChild(edit);
+      actions.appendChild(del);
+      li.appendChild(title);
+      li.appendChild(letters);
+      li.appendChild(actions);
+      list.appendChild(li);
+    });
+  }
+
+  /* ---------- Test ---------- */
+  var pool = [];
+  var current = null;
+  var shown = 0;
+  var returnTab = "pick";
+
+  function pickNext() {
+    var choices = pool;
+    if (pool.length > 1 && current) {
+      choices = pool.filter(function (l) { return l[0] !== current[0]; });
+    }
+    current = choices[Math.floor(Math.random() * choices.length)];
+    shown += 1;
+    $("letter").textContent = current[0];
+    $("answer").textContent = current[1];
+    $("answer-sub").textContent = current[2] || "";
+    $("answer").classList.add("hidden");
+    $("answer-sub").classList.add("hidden");
+    $("seen").textContent = "Question " + shown;
+    $("reveal").focus({ preventScroll: true });
+  }
+
+  function revealAnswer() {
+    $("answer").classList.remove("hidden");
+    $("answer-sub").classList.remove("hidden");
+  }
+
+  // items: [[question, answer, optional small caption], ...]
+  function startTest(items, label, fromTab) {
+    pool = items.slice();
+    if (!pool.length) return;
+    current = null;
+    shown = 0;
+    returnTab = fromTab;
+    var noun = fromTab === "nums" ? "numeral" : "letter";
+    var text = pool.length + " " + noun + (pool.length === 1 ? "" : "s");
+    $("pool").textContent = label ? label + " · " + text : text;
+    $("back").textContent = fromTab === "favs" ? "Back to favorites" : fromTab === "nums" ? "Back to numbers" : "Change letters";
+    $("setup").hidden = true;
+    $("test").hidden = false;
+    window.scrollTo(0, 0);
+    pickNext();
+  }
+
+  $("start").addEventListener("click", function () {
+    startTest(itemsFor(selected), "", "pick");
+  });
+  $("start-nums").addEventListener("click", function () {
+    startTest(NUMBERS, "Numbers", "nums");
+  });
+  $("reveal").addEventListener("click", function () {
+    revealAnswer();
+    $("next").focus({ preventScroll: true });
+  });
+  $("next").addEventListener("click", pickNext);
+  $("back").addEventListener("click", function () {
+    $("test").hidden = true;
+    $("setup").hidden = false;
+    showTab(returnTab);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if ($("test").hidden) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); pickNext(); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); revealAnswer(); }
+  });
+
+  /* ---------- Install + offline ---------- */
+  var installEvent = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    installEvent = e;
+    $("install").hidden = false;
+  });
+  window.addEventListener("appinstalled", function () {
+    installEvent = null;
+    $("install").hidden = true;
+  });
+  $("install").addEventListener("click", function () {
+    if (!installEvent) return;
+    installEvent.prompt();
+    installEvent.userChoice.then(function () {
+      installEvent = null;
+      $("install").hidden = true;
+    });
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
+
+  renderGrid();
+  refresh();
+  updateFavCount();
+</script>
+</body>
+</html>
